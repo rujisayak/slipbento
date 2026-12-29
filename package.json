@@ -1,0 +1,11 @@
+{
+  "name": "slipbento-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-First Bento Pastel PWA for Thai Bank Slip Income/Expense Tracking (Samsung Android)",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node tests/slipParser.test.mjs"
+  }
+}
