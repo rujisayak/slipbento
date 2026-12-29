@@ -140,9 +140,9 @@ self.addEventListener('fetch', (event) => {
         if (files.length > 0) {
           await saveSharedFilesToDB(files);
         }
-        return Response.redirect('./index.html?shared=1', 303);
+        return Response.redirect(new URL('./index.html?shared=1', self.registration.scope).href, 303);
       } catch (err) {
-        return Response.redirect('./index.html?shared=error', 303);
+        return Response.redirect(new URL('./index.html?shared=error', self.registration.scope).href, 303);
       }
     })());
     return;
