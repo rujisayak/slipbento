@@ -201,6 +201,8 @@ async function openInstallGuideModal() {
     }
   }
 
+  const chromeIntentUrl = `intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=https;package=com.android.chrome;end`;
+
   const { root } = openModal(`
     <div class="sheet-head">
       <h3 class="sheet-title">ติดตั้งแอป SlipBento ลงเครื่อง</h3>
@@ -212,7 +214,17 @@ async function openInstallGuideModal() {
         isInApp
           ? `<div class="review-card is-dup" style="margin-bottom:12px;">
               <strong>⚠️ คุณเปิดผ่านเบราว์เซอร์ในแอป (LINE / Facebook)</strong>
-              <div style="font-size:12.5px; margin-top:4px;">เบราว์เซอร์ในแอปไม่สามารถติดตั้ง PWA ได้ กรุณากดเมนู <b>⋮</b> แล้วเลือก <b>เปิดด้วยเบราว์เซอร์อื่น (Chrome / Samsung Internet)</b></div>
+              <div style="font-size:12.5px; margin-top:4px;">เบราว์เซอร์ในแอปไม่สามารถติดตั้ง PWA ได้ กรุณากดเมนู <b>⋮</b> แล้วเลือก <b>เปิดด้วยเบราว์เซอร์อื่น (Chrome)</b></div>
+            </div>`
+          : ''
+      }
+
+      ${
+        isSamsungBrowser
+          ? `<div class="review-card is-dup" style="margin-bottom:12px;">
+              <strong>💡 แนะนำสำหรับมือถือ Samsung</strong>
+              <div style="font-size:12.5px; margin-top:4px;">หากต้องการฟีเจอร์ <b>กดแชร์ (Share) รูปสลิปจากแอปธนาคารเข้า SlipBento โดยตรง</b> แนะนำให้กดปุ่มด้านล่างเพื่อเปิดและติดตั้งผ่าน <b>Google Chrome</b> (Samsung Internet ไม่รองรับ Share ไฟล์รูปเข้า PWA)</div>
+              <a href="${escapeHTML(chromeIntentUrl)}" class="btn btn-primary btn-sm btn-block" style="margin-top:8px; text-decoration:none;">🚀 เปิดใน Google Chrome เพื่อติดตั้งเต็มระบบ</a>
             </div>`
           : ''
       }

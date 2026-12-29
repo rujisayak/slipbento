@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slipbento-cache-v2';
+const CACHE_NAME = 'slipbento-cache-v3';
 const WIDGET_CACHE_NAME = 'slipbento-widget-v1';
 const DB_NAME = 'SlipBentoDB';
 const DB_VERSION = 1;
@@ -7,6 +7,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './manifest-samsung.json',
   './css/styles.css',
   './js/db.js',
   './js/categories.js',

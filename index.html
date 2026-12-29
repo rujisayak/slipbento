@@ -5,8 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>SlipBento — รายรับ-รายจ่ายจากสลิป</title>
 
-  <!-- PWA & Samsung Android Meta -->
-  <link rel="manifest" href="./manifest.json" />
+  <!-- PWA & Samsung Android Meta (Samsung Internet WebAPK rejects POST share_target, so serve compatible manifest) -->
+  <script>
+    (function () {
+      var isSamsung = /SamsungBrowser/i.test(navigator.userAgent || '');
+      var link = document.createElement('link');
+      link.id = 'pwa-manifest';
+      link.rel = 'manifest';
+      link.href = isSamsung ? './manifest-samsung.json' : './manifest.json';
+      document.head.appendChild(link);
+    })();
+  </script>
+  <noscript><link rel="manifest" href="./manifest.json" /></noscript>
   <meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0c110e" media="(prefers-color-scheme: dark)" />
   <meta name="mobile-web-app-capable" content="yes" />
