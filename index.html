@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Prevent theme flash -->
+  <!-- Prevent theme flash & capture PWA install prompt early before ES modules load -->
   <script>
     (function () {
       try {
@@ -29,6 +29,17 @@
           document.documentElement.setAttribute('data-theme', t);
         }
       } catch (_) {}
+
+      window.__deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__deferredInstallPrompt = e;
+        window.dispatchEvent(new CustomEvent('slipbento:install-ready'));
+      });
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      }
     })();
   </script>
 

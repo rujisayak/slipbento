@@ -1,10 +1,12 @@
 {
+  "id": "./",
   "name": "SlipBento — รายรับ-รายจ่ายจากสลิป",
   "short_name": "SlipBento",
   "description": "แอปรายรับ-รายจ่ายจากสลิปธนาคารไทยและใบเสร็จแบบออฟไลน์ พร้อม OCR และ Share Target สำหรับ Android",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#f6f7f4",
   "theme_color": "#f6f7f4",
@@ -41,7 +43,7 @@
       "files": [
         {
           "name": "slips",
-          "accept": ["image/*", ".jpg", ".jpeg", ".png", ".webp", ".heic"]
+          "accept": ["image/*"]
         }
       ]
     }
@@ -51,15 +53,15 @@
       "name": "สแกนสลิป",
       "short_name": "สแกนสลิป",
       "description": "เลือกรูปสลิปจากแกลเลอรีเพื่อบันทึกทันที",
-      "url": "./index.html?action=scan",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+      "url": "./?action=scan",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "เพิ่มรายการเอง",
       "short_name": "เพิ่มรายการ",
       "description": "บันทึกรายรับหรือรายจ่ายด้วยตัวเอง",
-      "url": "./index.html?action=add",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+      "url": "./?action=add",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

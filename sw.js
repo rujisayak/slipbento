@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slipbento-cache-v1';
+const CACHE_NAME = 'slipbento-cache-v2';
 const WIDGET_CACHE_NAME = 'slipbento-widget-v1';
 const DB_NAME = 'SlipBentoDB';
 const DB_VERSION = 1;

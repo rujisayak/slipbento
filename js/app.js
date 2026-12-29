@@ -116,23 +116,155 @@ async function reloadData({ syncWidget = true } = {}) {
   }
 }
 
+function isStandaloneMode() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function updateInstallButtonVisibility() {
+  const btn = $('#btn-install-pwa');
+  if (!btn) return;
+  if (isStandaloneMode()) {
+    btn.classList.add('hidden');
+  } else {
+    btn.classList.remove('hidden');
+  }
+}
+
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   }
+
+  if (window.__deferredInstallPrompt) {
+    state.deferredInstallPrompt = window.__deferredInstallPrompt;
+  }
+
+  window.addEventListener('slipbento:install-ready', () => {
+    state.deferredInstallPrompt = window.__deferredInstallPrompt;
+    updateInstallButtonVisibility();
+  });
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
+    window.__deferredInstallPrompt = e;
     state.deferredInstallPrompt = e;
-    $('#btn-install-pwa')?.classList.remove('hidden');
+    updateInstallButtonVisibility();
   });
 
   window.addEventListener('appinstalled', () => {
+    window.__deferredInstallPrompt = null;
     state.deferredInstallPrompt = null;
     $('#btn-install-pwa')?.classList.add('hidden');
     showToast('ติดตั้ง SlipBento ลงหน้าจอหลักแล้ว');
+  });
+
+  updateInstallButtonVisibility();
+}
+
+async function handleInstallButtonClick() {
+  const promptEvent = state.deferredInstallPrompt || window.__deferredInstallPrompt;
+  if (promptEvent) {
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === 'accepted') {
+        window.__deferredInstallPrompt = null;
+        state.deferredInstallPrompt = null;
+        $('#btn-install-pwa')?.classList.add('hidden');
+      }
+      return;
+    } catch (_) {
+      // Fall through to manual guide modal
+    }
+  }
+  await openInstallGuideModal();
+}
+
+async function openInstallGuideModal() {
+  const ua = navigator.userAgent || '';
+  const isInApp = /(Line\/|FBAN|FBAV|Instagram|MicroMessenger)/i.test(ua);
+  const isSamsungBrowser = /SamsungBrowser/i.test(ua);
+  const isSecure = window.isSecureContext;
+
+  let swStatus = 'ไม่รองรับ';
+  if ('serviceWorker' in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('./');
+      if (reg?.active) swStatus = 'พร้อมใช้งาน (Active)';
+      else if (reg?.installing || reg?.waiting) swStatus = 'กำลังเตรียมพร้อม (ลองรีเฟรช 1 ครั้ง)';
+      else swStatus = 'กำลังลงทะเบียน...';
+    } catch (_) {
+      swStatus = 'ตรวจสอบไม่สำเร็จ';
+    }
+  }
+
+  const { root } = openModal(`
+    <div class="sheet-head">
+      <h3 class="sheet-title">ติดตั้งแอป SlipBento ลงเครื่อง</h3>
+      <button class="sheet-close" data-close-modal type="button">×</button>
+    </div>
+
+    <div class="sheet-body">
+      ${
+        isInApp
+          ? `<div class="review-card is-dup" style="margin-bottom:12px;">
+              <strong>⚠️ คุณเปิดผ่านเบราว์เซอร์ในแอป (LINE / Facebook)</strong>
+              <div style="font-size:12.5px; margin-top:4px;">เบราว์เซอร์ในแอปไม่สามารถติดตั้ง PWA ได้ กรุณากดเมนู <b>⋮</b> แล้วเลือก <b>เปิดด้วยเบราว์เซอร์อื่น (Chrome / Samsung Internet)</b></div>
+            </div>`
+          : ''
+      }
+
+      <div class="card-surface" style="padding:12px 14px; margin-bottom:12px;">
+        <div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">สถานะความพร้อมของ PWA</div>
+        <div style="font-size:12.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:4px;">
+          <div>${isSecure ? '✅' : '❌'} HTTPS Secure Context: <b>${isSecure ? 'พร้อม' : 'ต้องเปิดผ่าน HTTPS'}</b></div>
+          <div>${swStatus.includes('Active') ? '✅' : '⏳'} Service Worker: <b>${escapeHTML(swStatus)}</b></div>
+          <div>${state.deferredInstallPrompt ? '✅' : 'ℹ️'} ตัวติดตั้งอัตโนมัติ: <b>${state.deferredInstallPrompt ? 'พร้อมกดติดตั้ง' : 'ใช้เมนูของเบราว์เซอร์ด้านล่าง'}</b></div>
+        </div>
+      </div>
+
+      <div style="font-size:13px; display:flex; flex-direction:column; gap:10px;">
+        <div class="card-surface" style="padding:12px 14px; margin:0; ${!isSamsungBrowser ? 'border-color:var(--primary);' : ''}">
+          <div style="font-weight:800; margin-bottom:4px;">📱 Google Chrome (Android / Samsung)</div>
+          <ol style="margin:0; padding-left:18px; color:var(--text-secondary);">
+            <li>กดปุ่มจุด 3 จุด <b>⋮</b> มุมขวาบนของ Chrome</li>
+            <li>เลือก <b>เพิ่มลงในหน้าจอหลัก (Add to Home screen)</b></li>
+            <li>กด <b>ติดตั้ง (Install)</b> — หากขึ้นแค่ "สร้างทางลัด" ให้กดปุ่มรีเฟรชด้านล่าง 1 ครั้งแล้วลองใหม่</li>
+          </ol>
+        </div>
+
+        <div class="card-surface" style="padding:12px 14px; margin:0; ${isSamsungBrowser ? 'border-color:var(--primary);' : ''}">
+          <div style="font-weight:800; margin-bottom:4px;">🌐 Samsung Internet</div>
+          <ol style="margin:0; padding-left:18px; color:var(--text-secondary);">
+            <li>แตะไอคอนลูกศรลง <b>↓</b> ที่แถบ URL ด้านบน หรือกดเมนู <b>☰</b> มุมขวาล่าง</li>
+            <li>เลือก <b>เพิ่มหน้าไปที่ (Add page to) → หน้าจอหลัก (Home screen)</b></li>
+            <li>กด <b>ติดตั้ง (Install)</b></li>
+          </ol>
+        </div>
+
+        <div class="card-surface" style="padding:12px 14px; margin:0;">
+          <div style="font-weight:800; margin-bottom:4px;">💻 บนคอมพิวเตอร์ (Chrome / Edge)</div>
+          <div style="color:var(--text-secondary);">คลิกไอคอนติดตั้ง <b>⊕ / ⬇</b> ที่ด้านขวาสุดของแถบ URL ด้านบน หรือเมนู ⋮ → บันทึกและแชร์ → ติดตั้ง SlipBento</div>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button id="btn-copy-pwa-url" class="btn btn-soft" type="button" style="flex:1;">คัดลอกลิงก์</button>
+        <button id="btn-reload-pwa" class="btn btn-primary" type="button" style="flex:1;">🔄 รีเฟรชหน้า</button>
+      </div>
+    </div>
+  `);
+
+  $('#btn-copy-pwa-url', root).addEventListener('click', async () => {
+    await navigator.clipboard.writeText(window.location.href).catch(() => {});
+    showToast('คัดลอกลิงก์แล้ว นำไปเปิดใน Chrome ได้เลย');
+  });
+
+  $('#btn-reload-pwa', root).addEventListener('click', () => {
+    window.location.reload();
   });
 }
 
@@ -186,13 +318,7 @@ function bindGlobalEvents() {
   $('#btn-profile-pill').addEventListener('click', () => openProfileModal({ mandatory: false }));
   $('#btn-settings').addEventListener('click', openSettingsModal);
   $('#btn-theme-toggle').addEventListener('click', cycleTheme);
-  $('#btn-install-pwa').addEventListener('click', async () => {
-    if (!state.deferredInstallPrompt) return;
-    state.deferredInstallPrompt.prompt();
-    await state.deferredInstallPrompt.userChoice;
-    state.deferredInstallPrompt = null;
-    $('#btn-install-pwa').classList.add('hidden');
-  });
+  $('#btn-install-pwa').addEventListener('click', handleInstallButtonClick);
 
   // Hidden file inputs
   $('#input-slip-files').addEventListener('change', async (e) => {
